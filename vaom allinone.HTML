@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-VAOM · Voice Order Magic — Full App</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════════ */
+:root {
+  --coral:#FF6B6B; --orange:#FF8C42; --yellow:#FFD166;
+  --mint:#06D6A0;  --sky:#118AB2;    --purple:#845EC2;
+  --pink:#FF6FA8;  --bg:#FFF8F0;     --dark:#1A1028;
+  --card:#ffffff;  --text:#2D1B4E;   --muted:#9B89BB;
+  --border:rgba(132,94,194,.13);     --shadow:0 8px 32px rgba(132,94,194,.15);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+/* BG */
+.bg-canvas{position:fixed;inset:0;z-index:0;background:linear-gradient(135deg,#FFF8F0 0%,#FFF0F8 40%,#F0F8FF 100%);overflow:hidden;}
+.blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.32;animation:float 8s ease-in-out infinite;}
+.b1{width:420px;height:420px;background:var(--coral);top:-80px;left:-100px;}
+.b2{width:300px;height:300px;background:var(--yellow);top:30%;right:-80px;animation-delay:2s;}
+.b3{width:350px;height:350px;background:var(--mint);bottom:10%;left:20%;animation-delay:4s;}
+.b4{width:200px;height:200px;background:var(--purple);top:55%;left:55%;animation-delay:1.5s;}
+.b5{width:260px;height:260px;background:var(--sky);bottom:-60px;right:20%;animation-delay:3s;}
+@keyframes float{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-28px) scale(1.04);}}
+.dots{position:fixed;inset:0;z-index:0;background-image:radial-gradient(circle,rgba(132,94,194,.07) 1px,transparent 1px);background-size:28px 28px;}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:200;background:rgba(255,255,255,.88);backdrop-filter:blur(20px);border-bottom:2px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;box-shadow:0 2px 20px rgba(132,94,194,.09);}
+.logo{font-family:'Fredoka One',cursive;font-size:1.7rem;background:linear-gradient(90deg,var(--coral),var(--purple),var(--sky));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.nav-links{display:flex;gap:6px;}
+.nav-links a{text-decoration:none;font-weight:700;font-size:.88rem;padding:7px 15px;border-radius:999px;color:var(--text);transition:all .2s;}
+.nav-links a:hover{background:var(--yellow);color:var(--dark);}
+.nav-links a.active{background:var(--purple);color:#fff;}
+.nav-mic{background:linear-gradient(135deg,var(--coral),var(--orange));color:#fff;border:none;border-radius:999px;padding:9px 20px;font-family:'Nunito',sans-serif;font-weight:800;font-size:.88rem;cursor:pointer;box-shadow:0 4px 14px rgba(255,107,107,.35);transition:all .2s;display:flex;align-items:center;gap:6px;}
+.nav-mic:hover{transform:scale(1.05);}
+
+/* HERO */
+.hero{position:relative;z-index:1;text-align:center;padding:70px 24px 36px;}
+.badge{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#FFD166,#FF8C42);color:var(--dark);font-weight:800;font-size:.82rem;padding:6px 18px;border-radius:999px;margin-bottom:18px;box-shadow:0 4px 14px rgba(255,140,66,.3);animation:pbadge 2.5s ease-in-out infinite;}
+@keyframes pbadge{0%,100%{transform:scale(1);}50%{transform:scale(1.04);}}
+.hero h1{font-family:'Fredoka One',cursive;font-size:clamp(2.2rem,5.5vw,3.8rem);line-height:1.1;background:linear-gradient(135deg,var(--coral) 0%,var(--purple) 50%,var(--sky) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:14px;}
+.hero p{font-size:1.05rem;color:#6B5B8A;max-width:500px;margin:0 auto 26px;font-weight:600;line-height:1.6;}
+.hero-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+.btn-p{background:linear-gradient(135deg,var(--coral),var(--orange));color:#fff;border:none;padding:12px 28px;border-radius:999px;font-family:'Nunito',sans-serif;font-weight:800;font-size:.95rem;cursor:pointer;box-shadow:0 6px 22px rgba(255,107,107,.4);transition:all .2s;}
+.btn-p:hover{transform:translateY(-3px);}
+.btn-s{background:rgba(132,94,194,.1);color:var(--purple);border:2px solid var(--purple);padding:10px 26px;border-radius:999px;font-family:'Nunito',sans-serif;font-weight:800;font-size:.95rem;cursor:pointer;transition:all .2s;}
+.btn-s:hover{background:var(--purple);color:#fff;}
+
+/* TICKER */
+.ticker-wrap{position:relative;z-index:1;margin:18px auto;max-width:1100px;padding:0 20px;}
+.ticker{background:linear-gradient(90deg,var(--purple),var(--sky),var(--mint),var(--purple));background-size:300% 100%;animation:sbg 4s linear infinite;color:#fff;font-weight:800;font-size:.88rem;padding:11px 22px;border-radius:14px;display:flex;align-items:center;gap:10px;overflow:hidden;white-space:nowrap;box-shadow:0 4px 18px rgba(132,94,194,.32);}
+@keyframes sbg{0%{background-position:0% 50%;}100%{background-position:300% 50%;}}
+.tick-icon{font-size:1.15rem;flex-shrink:0;animation:spin 4s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.tick-inner{display:inline-flex;gap:48px;animation:scroll 22s linear infinite;}
+@keyframes scroll{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+
+/* STATS */
+.stats{position:relative;z-index:1;max-width:1100px;margin:18px auto 26px;padding:0 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;}
+.stat{background:var(--card);border-radius:18px;padding:17px 15px;box-shadow:var(--shadow);border:2px solid var(--border);position:relative;overflow:hidden;}
+.stat-val{font-family:'Fredoka One',cursive;font-size:1.9rem;line-height:1;margin-bottom:4px;}
+.stat-lbl{font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+
+/* SECTION */
+.sec{position:relative;z-index:1;max-width:1100px;margin:0 auto 36px;padding:0 20px;}
+.sec-title{font-family:'Fredoka One',cursive;font-size:1.7rem;margin-bottom:16px;color:var(--text);}
+
+/* OFFERS */
+.offers-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;}
+.offer-card{border-radius:18px;padding:20px 18px;color:#fff;position:relative;overflow:hidden;cursor:pointer;transition:transform .22s,box-shadow .22s;box-shadow:0 6px 22px rgba(0,0,0,.12);}
+.offer-card:hover{transform:translateY(-5px) scale(1.02);}
+.offer-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.16) 0%,transparent 60%);}
+.oc-a{background:linear-gradient(135deg,#FF6B6B,#FF8C42);}
+.oc-b{background:linear-gradient(135deg,#845EC2,#FF6FA8);}
+.oc-c{background:linear-gradient(135deg,#118AB2,#06D6A0);}
+.oc-d{background:linear-gradient(135deg,#FFD166,#FF6B6B);}
+.oc-emoji{font-size:2.6rem;margin-bottom:9px;display:block;}
+.oc-name{font-family:'Fredoka One',cursive;font-size:1.18rem;margin-bottom:3px;}
+.oc-desc{font-size:.82rem;opacity:.9;font-weight:600;}
+.oc-badge{position:absolute;top:12px;right:12px;background:rgba(255,255,255,.24);backdrop-filter:blur(6px);padding:3px 10px;border-radius:999px;font-weight:800;font-size:.76rem;border:1.5px solid rgba(255,255,255,.38);}
+
+/* SEARCH */
+.search-row{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;}
+.s-input{flex:1;min-width:200px;background:var(--card);border:2px solid var(--border);border-radius:14px;padding:12px 16px;font-family:'Nunito',sans-serif;font-weight:700;font-size:.95rem;color:var(--text);outline:none;transition:border-color .2s;}
+.s-input:focus{border-color:var(--purple);}
+.s-btn{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff;border:none;border-radius:13px;padding:12px 22px;font-family:'Nunito',sans-serif;font-weight:800;font-size:.9rem;cursor:pointer;transition:all .2s;}
+.s-btn:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(132,94,194,.4);}
+.rst-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-bottom:20px;}
+.rst-card{background:var(--card);border-radius:20px;padding:18px;box-shadow:var(--shadow);border:2px solid var(--border);transition:all .22s;cursor:pointer;}
+.rst-card:hover{transform:translateY(-4px);border-color:var(--purple);}
+.rst-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.rst-emoji{font-size:2rem;}
+.rst-name{font-family:'Fredoka One',cursive;font-size:1.05rem;}
+.rst-meta{font-size:.78rem;color:var(--muted);font-weight:600;}
+.rst-badges{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;}
+.rbadge{font-size:.7rem;font-weight:800;padding:3px 9px;border-radius:999px;}
+.rb-best{background:rgba(6,214,160,.14);color:#0a7a52;}
+.rb-fast{background:rgba(255,140,66,.14);color:#b85500;}
+.rb-cheap{background:rgba(132,94,194,.12);color:var(--purple);}
+.rst-item{display:flex;justify-content:space-between;font-size:.86rem;font-weight:700;padding:3px 0;}
+.rst-item span:last-child{color:var(--coral);font-weight:900;}
+.rst-add{width:100%;margin-top:10px;background:linear-gradient(90deg,var(--purple),var(--pink));color:#fff;border:none;padding:8px;border-radius:11px;font-family:'Nunito',sans-serif;font-weight:800;font-size:.85rem;cursor:pointer;transition:all .18s;}
+.rst-add:hover{transform:scale(1.02);}
+
+/* MENU */
+.cat-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px;}
+.cat-tab{padding:7px 17px;border-radius:999px;border:2px solid transparent;font-weight:700;font-size:.86rem;cursor:pointer;background:rgba(132,94,194,.08);color:var(--purple);transition:all .18s;}
+.cat-tab:hover,.cat-tab.active{background:var(--purple);color:#fff;box-shadow:0 4px 12px rgba(132,94,194,.3);}
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(188px,1fr));gap:15px;}
+.menu-card{background:var(--card);border-radius:20px;padding:19px 15px;text-align:center;box-shadow:0 4px 20px rgba(132,94,194,.08);border:2px solid var(--border);transition:all .22s;position:relative;overflow:hidden;}
+.menu-card:hover{transform:translateY(-5px);border-color:var(--purple);}
+.item-emoji{font-size:2.8rem;display:block;margin-bottom:8px;}
+.item-name{font-family:'Fredoka One',cursive;font-size:1.05rem;margin-bottom:3px;}
+.item-cat{font-size:.73rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;}
+.item-price{font-weight:900;font-size:1.1rem;color:var(--coral);}
+.item-offer-tag{position:absolute;top:8px;left:8px;background:linear-gradient(90deg,var(--mint),var(--sky));color:#fff;font-size:.66rem;font-weight:800;padding:3px 8px;border-radius:999px;}
+.add-btn{display:block;width:100%;margin-top:9px;background:linear-gradient(90deg,var(--purple),var(--pink));color:#fff;border:none;padding:8px;border-radius:999px;font-family:'Nunito',sans-serif;font-weight:800;font-size:.84rem;cursor:pointer;transition:all .18s;}
+.add-btn:hover{transform:scale(1.04);}
+
+/* VOICE */
+.voice-wrap{max-width:660px;margin:0 auto;}
+.voice-card{background:var(--card);border-radius:26px;padding:32px 28px;text-align:center;box-shadow:0 8px 40px rgba(132,94,194,.14);border:2px solid var(--border);position:relative;overflow:hidden;}
+.voice-card::before{content:'';position:absolute;top:-60px;right:-60px;width:200px;height:200px;border-radius:50%;background:linear-gradient(135deg,rgba(255,107,107,.09),rgba(132,94,194,.09));}
+.v-title{font-family:'Fredoka One',cursive;font-size:1.5rem;margin-bottom:5px;}
+.v-sub{color:var(--muted);font-size:.88rem;font-weight:600;margin-bottom:22px;}
+.mic-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;margin-bottom:20px;}
+.mring{position:absolute;border-radius:50%;animation:rpulse 2.5s ease-out infinite;}
+.mr1{width:94px;height:94px;border:3px solid rgba(255,107,107,.25);}
+.mr2{width:124px;height:124px;border:2px solid rgba(132,94,194,.18);animation-delay:.6s;}
+.mr3{width:154px;height:154px;border:1.5px solid rgba(255,140,66,.12);animation-delay:1.2s;}
+@keyframes rpulse{0%{transform:scale(.8);opacity:1;}100%{transform:scale(1.4);opacity:0;}}
+.mic-btn{width:72px;height:72px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--coral),var(--orange));font-size:1.85rem;cursor:pointer;position:relative;z-index:1;box-shadow:0 8px 26px rgba(255,107,107,.5);transition:all .22s;display:flex;align-items:center;justify-content:center;}
+.mic-btn:hover{transform:scale(1.1);}
+.mic-btn.listening{background:linear-gradient(135deg,var(--mint),var(--sky));animation:mglow 1s ease-in-out infinite alternate;}
+@keyframes mglow{from{box-shadow:0 8px 26px rgba(6,214,160,.4);}to{box-shadow:0 12px 42px rgba(6,214,160,.8);}}
+.voice-input{width:100%;background:rgba(132,94,194,.06);border:2px solid rgba(132,94,194,.14);border-radius:13px;padding:12px 15px;font-family:'Nunito',sans-serif;font-size:.97rem;font-weight:600;color:var(--text);resize:none;outline:none;transition:border-color .2s;min-height:48px;}
+.voice-input:focus{border-color:var(--purple);}
+.send-row{display:flex;gap:9px;margin-top:9px;}
+.send-btn{flex:1;background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff;border:none;padding:11px;border-radius:12px;font-family:'Nunito',sans-serif;font-weight:800;font-size:.93rem;cursor:pointer;transition:all .2s;}
+.send-btn:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(132,94,194,.4);}
+.lang-sel{background:rgba(132,94,194,.08);border:2px solid rgba(132,94,194,.14);border-radius:12px;padding:7px 11px;font-family:'Nunito',sans-serif;font-weight:700;font-size:.88rem;color:var(--purple);outline:none;cursor:pointer;}
+.promo-in{background:rgba(132,94,194,.06);border:2px solid rgba(132,94,194,.14);border-radius:12px;padding:7px 11px;font-family:'Nunito',sans-serif;font-weight:700;font-size:.82rem;color:var(--text);outline:none;width:110px;}
+
+/* RESPONSE */
+.resp-box{background:linear-gradient(135deg,rgba(6,214,160,.06),rgba(17,138,178,.06));border:2px solid rgba(6,214,160,.2);border-radius:15px;padding:13px 17px;margin-top:13px;font-weight:600;line-height:1.6;color:var(--text);display:none;}
+.resp-box.show{display:block;animation:fi .3s ease;}
+@keyframes fi{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+/* RST PICKER */
+.picker{background:rgba(132,94,194,.04);border:2px solid var(--border);border-radius:16px;padding:13px 15px;margin-top:11px;}
+.picker-title{font-weight:800;font-size:.83rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:9px;}
+.pick-opt{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:11px;cursor:pointer;transition:background .18s;border:2px solid transparent;}
+.pick-opt:hover{background:rgba(132,94,194,.07);}
+.pick-opt.sel{background:rgba(6,214,160,.07);border-color:var(--mint);}
+.pick-name{font-weight:800;font-size:.9rem;}
+.pick-meta{font-size:.76rem;color:var(--muted);font-weight:600;}
+.pick-price{font-weight:900;color:var(--coral);font-size:.93rem;margin-left:auto;}
+.quick-btns{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap;}
+.qbtn{background:linear-gradient(135deg,var(--sky),var(--mint));color:#fff;border:none;border-radius:999px;padding:6px 14px;font-family:'Nunito',sans-serif;font-weight:800;font-size:.78rem;cursor:pointer;transition:all .18s;}
+.qbtn:hover{transform:scale(1.04);}
+.qbtn.cancel{background:linear-gradient(135deg,#ccc,#aaa);color:#555;}
+
+/* ORDERS */
+.order-row{background:var(--card);border-radius:15px;padding:15px 18px;display:flex;align-items:center;gap:12px;margin-bottom:9px;box-shadow:0 4px 18px rgba(132,94,194,.08);border:2px solid var(--border);transition:all .2s;flex-wrap:wrap;}
+.order-row:hover{border-color:var(--purple);transform:translateX(3px);}
+.oid{font-family:'Fredoka One',cursive;font-size:1.15rem;color:var(--purple);min-width:90px;}
+.oitems{flex:1;font-size:.88rem;font-weight:600;color:#4A3668;min-width:140px;}
+.ototal{font-weight:900;font-size:.97rem;color:var(--coral);min-width:60px;text-align:right;}
+.spill{padding:4px 12px;border-radius:999px;font-size:.74rem;font-weight:800;white-space:nowrap;}
+.sp{background:rgba(255,209,102,.2);color:#C8860C;}
+.sc{background:rgba(6,214,160,.15);color:#0A9669;}
+.spr{background:rgba(17,138,178,.15);color:#0A5F80;}
+.srd{background:rgba(132,94,194,.15);color:#5C38A0;}
+.sod{background:rgba(255,140,66,.15);color:#b55a00;}
+.sdl{background:rgba(6,214,160,.2);color:#065F46;}
+.sx{background:rgba(255,107,107,.15);color:#B91C1C;}
+.track-btn{background:linear-gradient(135deg,var(--sky),var(--mint));color:#fff;border:none;border-radius:999px;padding:5px 12px;font-family:'Nunito',sans-serif;font-weight:800;font-size:.75rem;cursor:pointer;transition:all .2s;}
+.track-btn:hover{transform:scale(1.06);}
+
+/* TRACKING MODAL */
+.overlay{position:fixed;inset:0;z-index:500;background:rgba(26,16,40,.75);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .3s;}
+.overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--card);border-radius:24px;padding:30px 26px;max-width:530px;width:100%;box-shadow:0 24px 80px rgba(132,94,194,.3);border:2px solid var(--border);position:relative;max-height:90vh;overflow-y:auto;transform:translateY(28px) scale(.97);transition:transform .3s;}
+.overlay.open .modal{transform:translateY(0) scale(1);}
+.modal-close{position:absolute;top:14px;right:14px;background:rgba(132,94,194,.1);border:none;border-radius:50%;width:33px;height:33px;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.modal-close:hover{background:rgba(255,107,107,.15);}
+.modal h2{font-family:'Fredoka One',cursive;font-size:1.45rem;color:var(--text);margin-bottom:3px;}
+.modal-meta{font-size:.85rem;color:var(--muted);font-weight:600;margin-bottom:18px;}
+.eta-card{background:linear-gradient(135deg,rgba(6,214,160,.07),rgba(17,138,178,.07));border:2px solid rgba(6,214,160,.2);border-radius:15px;padding:13px 17px;margin-bottom:16px;display:flex;align-items:center;gap:11px;}
+.eta-icon{font-size:1.7rem;}
+.eta-label{font-size:.73rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+.eta-val{font-family:'Fredoka One',cursive;font-size:1.25rem;color:var(--sky);}
+.map-area{border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#e8f4f8,#d0ecf5);height:115px;position:relative;margin-bottom:16px;border:2px solid rgba(17,138,178,.14);}
+.map-line{position:absolute;bottom:27px;left:34px;right:34px;height:4px;background:rgba(17,138,178,.2);border-radius:4px;}
+.map-fill{height:100%;background:linear-gradient(90deg,var(--mint),var(--sky));border-radius:4px;transition:width 1.2s ease;}
+.map-rider{position:absolute;bottom:13px;font-size:1.45rem;transition:left 1.2s ease;}
+.map-rst{position:absolute;bottom:13px;left:18px;font-size:1.3rem;}
+.map-home{position:absolute;bottom:13px;right:18px;font-size:1.3rem;}
+.map-lbl{font-family:'Fredoka One',cursive;font-size:.92rem;color:var(--sky);opacity:.55;}
+.rider-card{background:rgba(132,94,194,.05);border-radius:12px;padding:12px 14px;margin-bottom:14px;display:flex;align-items:center;gap:11px;}
+.rider-av{font-size:1.8rem;}
+.rider-name{font-weight:800;font-size:.9rem;}
+.rider-det{font-size:.75rem;color:var(--muted);font-weight:600;}
+.rider-call{margin-left:auto;background:linear-gradient(135deg,var(--mint),var(--sky));color:#fff;border:none;border-radius:999px;padding:6px 13px;font-weight:800;font-size:.76rem;cursor:pointer;}
+.stepper{position:relative;margin:20px 0;}
+.s-line{position:absolute;left:20px;top:21px;width:3px;height:calc(100% - 42px);background:rgba(132,94,194,.12);border-radius:4px;z-index:0;}
+.s-fill{position:absolute;left:20px;top:21px;width:3px;background:linear-gradient(180deg,var(--mint),var(--sky));border-radius:4px;z-index:1;transition:height 1.2s ease;}
+.step{display:flex;gap:15px;align-items:flex-start;position:relative;z-index:2;margin-bottom:18px;}
+.step:last-child{margin-bottom:0;}
+.step-ico{width:40px;height:40px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1.05rem;border:3px solid rgba(132,94,194,.14);background:var(--card);transition:all .4s;}
+.step.done .step-ico{background:linear-gradient(135deg,var(--mint),var(--sky));border-color:var(--mint);box-shadow:0 4px 13px rgba(6,214,160,.4);}
+.step.active .step-ico{background:linear-gradient(135deg,var(--purple),var(--pink));border-color:var(--purple);box-shadow:0 4px 13px rgba(132,94,194,.5);animation:spulse 1.5s ease-in-out infinite;}
+@keyframes spulse{0%,100%{transform:scale(1);}50%{transform:scale(1.1);}}
+.step-title{font-weight:800;font-size:.93rem;color:var(--text);margin-bottom:2px;}
+.step-desc{font-size:.79rem;color:var(--muted);font-weight:600;}
+.step-time{font-size:.71rem;color:var(--purple);font-weight:700;margin-top:1px;}
+.step.pending .step-title,.step.pending .step-desc{color:#D8CCEE;}
+.track-items{background:rgba(132,94,194,.05);border-radius:12px;padding:12px 14px;margin-top:14px;}
+.ti-lbl{font-size:.76rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px;}
+.ti-row{display:flex;justify-content:space-between;font-weight:700;font-size:.88rem;padding:4px 0;}
+.ti-row+.ti-row{border-top:1px solid rgba(132,94,194,.07);}
+.ti-total{border-top:2px solid rgba(132,94,194,.12)!important;margin-top:4px;padding-top:8px!important;}
+.ti-total span:last-child{color:var(--coral);font-family:'Fredoka One',cursive;font-size:1.03rem;}
+
+/* CART FAB */
+.cart-fab{position:fixed;bottom:24px;left:24px;z-index:99;background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff;border-radius:999px;padding:12px 20px;font-family:'Fredoka One',cursive;font-size:1rem;box-shadow:0 8px 26px rgba(132,94,194,.45);cursor:pointer;transition:all .22s;display:flex;align-items:center;gap:8px;border:none;}
+.cart-fab:hover{transform:scale(1.06);}
+.cart-cnt{background:var(--yellow);color:var(--dark);border-radius:999px;padding:2px 8px;font-size:.8rem;font-weight:900;}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;z-index:999;background:linear-gradient(135deg,var(--dark),#3B2166);color:#fff;border-radius:13px;padding:12px 18px;font-weight:700;font-size:.88rem;max-width:290px;box-shadow:0 8px 30px rgba(0,0,0,.28);transform:translateY(80px);opacity:0;transition:all .35s cubic-bezier(.34,1.56,.64,1);pointer-events:none;display:flex;align-items:center;gap:8px;}
+.toast.show{transform:translateY(0);opacity:1;}
+
+/* UTILS */
+.skeleton{background:linear-gradient(90deg,#f0eaf8 25%,#e5daef 50%,#f0eaf8 75%);background-size:200% 100%;animation:skl 1.4s infinite;border-radius:10px;height:110px;margin-bottom:10px;}
+@keyframes skl{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+.empty{text-align:center;padding:36px 16px;color:var(--muted);font-weight:700;}
+.empty-ico{font-size:2.8rem;margin-bottom:10px;}
+@media(max-width:600px){.hero h1{font-size:2rem;}.nav-links{display:none;}.send-row{flex-wrap:wrap;}}
+</style>
+</head>
+<body>
+
+<!-- BACKGROUND -->
+<div class="bg-canvas">
+  <div class="blob b1"></div><div class="blob b2"></div>
+  <div class="blob b3"></div><div class="blob b4"></div><div class="blob b5"></div>
+</div>
+<div class="dots"></div>
+
+<!-- NAVBAR -->
+<nav>
+  <div class="logo">🍔 VAOM</div>
+  <div class="nav-links">
+    <a href="#offers"  id="n-offers">🏷️ Offers</a>
+    <a href="#search"  id="n-search">🔍 Search</a>
+    <a href="#menu"    id="n-menu">🍽️ Menu</a>
+    <a href="#voice"   id="n-voice" class="active">🎙️ Voice</a>
+    <a href="#orders"  id="n-orders">📋 Orders</a>
+  </div>
+  <button class="nav-mic" onclick="scrollTo('voice')">🎙️ Order by Voice</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="badge">🤖 AI-Powered · Multi-Restaurant · Real-Time Tracking · Voice Enabled</div>
+  <h1>Order Delicious Food<br>Just by Talking! 🎙️</h1>
+  <p>Say "Order chicken biryani" — VAOM finds it across all 7 restaurants, ranks them by rating & speed, and places your order.</p>
+  <div class="hero-btns">
+    <button class="btn-p" onclick="scrollTo('voice')">🎙️ Start Voice Order</button>
+    <button class="btn-s" onclick="scrollTo('search')">🔍 Search Restaurants</button>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker">
+    <span class="tick-icon">🏷️</span>
+    <div style="overflow:hidden">
+      <div class="tick-inner">
+        <span>🎉 COMBO: Burger+Fries+Cola only ₹200 — save ₹20!</span>
+        <span>🔥 PIZZA FRIDAY: Buy 2 Get 1 Free every Friday!</span>
+        <span>☕ MORNING: Coffee+Donut ₹99 before 11AM</span>
+        <span>🥗 HEALTHY MONDAY: All Salads 25% OFF</span>
+        <span>🍛 BIRYANI: Free Cola with every Biryani order!</span>
+        <span>🎊 PROMO: VAOM10 = 10% off · VAOM20 = 20% off · SAVE50 = 50% off</span>
+        <span>🎉 COMBO: Burger+Fries+Cola only ₹200 — save ₹20!</span>
+        <span>🔥 PIZZA FRIDAY: Buy 2 Get 1 Free every Friday!</span>
+        <span>☕ MORNING: Coffee+Donut ₹99 before 11AM</span>
+        <span>🍛 BIRYANI: Free Cola with every Biryani order!</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat"><div class="stat-val" id="s-orders" style="color:var(--coral)">3</div><div class="stat-lbl">Total Orders</div></div>
+  <div class="stat"><div class="stat-val" id="s-active" style="color:var(--mint)">1</div><div class="stat-lbl">Active Orders</div></div>
+  <div class="stat"><div class="stat-val" style="color:var(--purple)">7</div><div class="stat-lbl">Restaurants</div></div>
+  <div class="stat"><div class="stat-val" id="s-riders" style="color:var(--sky)">3</div><div class="stat-lbl">Riders Online</div></div>
+  <div class="stat"><div class="stat-val" id="s-revenue" style="color:var(--orange)">₹786</div><div class="stat-lbl">Revenue</div></div>
+</div>
+
+<!-- OFFERS -->
+<section class="sec" id="offers">
+  <div class="sec-title">🏷️ Hot Offers & Deals</div>
+  <div class="offers-grid">
+    <div class="offer-card oc-a" onclick="applyOffer('Order burger fries cola')">
+      <span class="oc-emoji">🍔🍟🥤</span>
+      <div class="oc-name">Combo Meal Deal</div>
+      <div class="oc-desc">Burger + Fries + Cola — just ₹200! Save ₹20.</div>
+      <div class="oc-badge">SAVE ₹20</div>
+    </div>
+    <div class="offer-card oc-b" onclick="applyOffer('Order three pizzas')">
+      <span class="oc-emoji">🍕🍕🍕</span>
+      <div class="oc-name">Pizza Friday</div>
+      <div class="oc-desc">Buy any 2 Pizzas, get the 3rd absolutely FREE!</div>
+      <div class="oc-badge">BOGO</div>
+    </div>
+    <div class="offer-card oc-c" onclick="applyOffer('Order coffee donut')">
+      <span class="oc-emoji">☕🍩</span>
+      <div class="oc-name">Morning Magic</div>
+      <div class="oc-desc">Coffee + Donut combo for only ₹99. Valid before 11 AM.</div>
+      <div class="oc-badge">₹99</div>
+    </div>
+    <div class="offer-card oc-d" onclick="applyOffer('Order salad')">
+      <span class="oc-emoji">🥗🌿</span>
+      <div class="oc-name">Healthy Monday</div>
+      <div class="oc-desc">All salads 25% off every Monday. Eat healthy!</div>
+      <div class="oc-badge">25% OFF</div>
+    </div>
+  </div>
+</section>
+
+<!-- SEARCH -->
+<section class="sec" id="search">
+  <div class="sec-title">🔍 Search All Restaurants</div>
+  <div class="search-row">
+    <input class="s-input" id="sq" type="text" placeholder="Search biryani, burger, pizza… across all 7 restaurants" onkeydown="if(event.key==='Enter')doSearch()"/>
+    <label style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:.85rem;color:var(--muted);cursor:pointer;white-space:nowrap">
+      <input type="checkbox" id="veg-only" style="accent-color:var(--mint)"> 🌿 Veg
+    </label>
+    <button class="s-btn" onclick="doSearch()">🔍 Search</button>
+  </div>
+  <div id="search-out"></div>
+</section>
+
+<!-- MENU -->
+<section class="sec" id="menu">
+  <div class="sec-title">🍽️ Full Menu</div>
+  <div class="cat-tabs">
+    <button class="cat-tab active" onclick="filterMenu('All',this)">🍽️ All</button>
+    <button class="cat-tab" onclick="filterMenu('Main',this)">🍛 Mains</button>
+    <button class="cat-tab" onclick="filterMenu('Snack',this)">🥪 Snacks</button>
+    <button class="cat-tab" onclick="filterMenu('Drink',this)">🥤 Drinks</button>
+    <button class="cat-tab" onclick="filterMenu('Dessert',this)">🍩 Dessert</button>
+    <button class="cat-tab" onclick="filterMenu('Healthy',this)">🥗 Healthy</button>
+  </div>
+  <div class="menu-grid" id="menu-grid"></div>
+</section>
+
+<!-- VOICE -->
+<section class="sec" id="voice">
+  <div class="voice-wrap">
+    <div class="voice-card">
+      <div class="v-title">🎙️ Voice Order Center</div>
+      <div class="v-sub">Tap mic & speak — AI finds your food across all restaurants</div>
+      <div class="mic-wrap">
+        <div class="mring mr1"></div><div class="mring mr2"></div><div class="mring mr3"></div>
+        <button class="mic-btn" id="mic-btn" onclick="toggleMic()">🎙️</button>
+      </div>
+      <textarea class="voice-input" id="vi" rows="2" placeholder="Or type here… e.g. 'Order 2 chicken biryani'"></textarea>
+      <div class="send-row">
+        <select class="lang-sel" id="lang-sel">
+          <option value="en">🇬🇧 English</option>
+          <option value="hi">🇮🇳 हिन्दी</option>
+          <option value="te">🇮🇳 తెలుగు</option>
+          <option value="es">🇪🇸 Español</option>
+          <option value="fr">🇫🇷 Français</option>
+        </select>
+        <input class="promo-in" id="promo" placeholder="Promo code" />
+        <button class="send-btn" onclick="sendCmd()">🛒 Send</button>
+      </div>
+      <div class="resp-box" id="resp"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ORDERS -->
+<section class="sec" id="orders">
+  <div class="sec-title">📋 My Orders</div>
+  <div id="orders-list"></div>
+</section>
+
+<!-- TRACKING MODAL -->
+<div class="overlay" id="overlay" onclick="closeBg(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeTrack()">✕</button>
+    <h2 id="tm-title">📍 Tracking</h2>
+    <div class="modal-meta" id="tm-meta"></div>
+    <div class="eta-card" id="tm-eta"><div class="eta-icon">⏱️</div><div><div class="eta-label">Estimated Arrival</div><div class="eta-val" id="tm-eta-val">—</div></div></div>
+    <div class="map-area" id="tm-map">
+      <span class="map-lbl">📍 Live Delivery Map</span>
+      <div class="map-line"><div class="map-fill" id="tm-fill" style="width:0%"></div></div>
+      <span class="map-rst">🏪</span>
+      <span class="map-rider" id="tm-rider-dot" style="left:30px">🛵</span>
+      <span class="map-home">🏠</span>
+    </div>
+    <div class="rider-card" id="tm-rider" style="display:none">
+      <div class="rider-av" id="tm-rav">🛵</div>
+      <div><div class="rider-name" id="tm-rname">—</div><div class="rider-det" id="tm-rdet">—</div></div>
+      <button class="rider-call" onclick="toast('📞 Calling rider...')">📞 Call</button>
+    </div>
+    <div class="stepper" id="tm-stepper">
+      <div class="s-line"></div><div class="s-fill" id="tm-sfill" style="height:0%"></div>
+    </div>
+    <div class="track-items" id="tm-items"></div>
+  </div>
+</div>
+
+<!-- TOAST + CART FAB -->
+<div class="toast" id="toast">🎉 <span id="toast-msg">Done!</span></div>
+<button class="cart-fab" onclick="showCart()">🛒 Cart <span class="cart-cnt" id="cart-cnt">0</span></button>
+
+<script>
+'use strict';
+// ═══════════════════════════════════════════════════════════
+//  ██████╗  █████╗  ██████╗██╗  ██╗███████╗███╗   ██╗██████╗
+//  ██╔══██╗██╔══██╗██╔════╝██║ ██╔╝██╔════╝████╗  ██║██╔══██╗
+//  ██████╔╝███████║██║     █████╔╝ █████╗  ██╔██╗ ██║██║  ██║
+//  ██╔══██╗██╔══██║██║     ██╔═██╗ ██╔══╝  ██║╚██╗██║██║  ██║
+//  ██████╔╝██║  ██║╚██████╗██║  ██╗███████╗██║ ╚████║██████╔╝
+//  ╚═════╝ ╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝╚══════╝╚═╝  ╚═══╝╚═════╝
+//  AI-VAOM Complete App — Backend + Frontend in One File
+//  No server needed. Open in Chrome. Works offline.
+// ═══════════════════════════════════════════════════════════
+
+/* ─────────────────────────────────────────────────────────
+   SECTION 1: DATA — RESTAURANTS, MENU, RIDERS
+───────────────────────────────────────────────────────── */
+const RESTAURANTS = [
+  {id:'RST001',name:'Paradise Biryani',emoji:'🍛',cuisine:['Biryani','Mughlai'],address:'Secunderabad, Hyd',rating:4.8,totalRatings:12400,deliveryMins:22,freeDeliveryAbove:300,deliveryFee:30,open:true,tags:['Best Rated','Popular'],prepMul:1.0},
+  {id:'RST002',name:'Bawarchi',         emoji:'🏪',cuisine:['Biryani','Andhra'], address:'RTC X Roads, Hyd',  rating:4.5,totalRatings:8700, deliveryMins:15,freeDeliveryAbove:250,deliveryFee:20,open:true,tags:['Fastest','Budget'],  prepMul:0.9},
+  {id:'RST003',name:'Cafe Bahar',       emoji:'🍽️',cuisine:['Biryani','Kebabs'], address:'Basheer Bagh, Hyd', rating:4.3,totalRatings:5600, deliveryMins:28,freeDeliveryAbove:300,deliveryFee:25,open:true,tags:['Authentic'],          prepMul:1.1},
+  {id:'RST004',name:'Hotel Shadab',     emoji:'🥘',cuisine:['Biryani','Haleem'], address:'High Court, Hyd',   rating:4.6,totalRatings:9200, deliveryMins:20,freeDeliveryAbove:400,deliveryFee:35,open:true,tags:['Premium','Heritage'],   prepMul:1.2},
+  {id:'RST005',name:'Burger Barn',      emoji:'🍔',cuisine:['Burgers','Fast Food'],address:'Banjara Hills, Hyd',rating:4.4,totalRatings:3200,deliveryMins:18,freeDeliveryAbove:200,deliveryFee:20,open:true,tags:['Crispy','Fast Food'],   prepMul:0.8},
+  {id:'RST006',name:'Pizza Palace',     emoji:'🍕',cuisine:['Pizza','Italian'],   address:'Jubilee Hills, Hyd',rating:4.7,totalRatings:6800, deliveryMins:25,freeDeliveryAbove:350,deliveryFee:30,open:true,tags:['Wood Fired'],          prepMul:1.0},
+  {id:'RST007',name:'Green Bowl',       emoji:'🥗',cuisine:['Healthy','Salads'],  address:'Madhapur, Hyd',    rating:4.5,totalRatings:2100, deliveryMins:20,freeDeliveryAbove:300,deliveryFee:25,open:true,tags:['Healthy','Vegan'],      prepMul:0.7},
+];
+
+const MENU = [
+  {id:'chicken-biryani-rst001',rId:'RST001',key:'biryani',name:'Chicken Biryani',price:180,cat:'Main',   emoji:'🍛',avail:true,offer:'🔥 Bestseller', prep:20,desc:'Slow-cooked Hyderabadi dum biryani',spicy:3,veg:false},
+  {id:'mutton-biryani-rst001', rId:'RST001',key:'biryani',name:'Mutton Biryani',  price:220,cat:'Main',   emoji:'🍛',avail:true,offer:null,            prep:25,desc:'Premium mutton in aromatic basmati', spicy:3,veg:false},
+  {id:'veg-biryani-rst001',    rId:'RST001',key:'biryani',name:'Veg Biryani',     price:140,cat:'Main',   emoji:'🍛',avail:true,offer:null,            prep:18,desc:'Garden veg in fragrant basmati',      spicy:2,veg:true},
+  {id:'chicken-biryani-rst002',rId:'RST002',key:'biryani',name:'Chicken Biryani', price:160,cat:'Main',   emoji:'🍛',avail:true,offer:'💰 Value Pick', prep:18,desc:'Andhra-style chicken biryani',         spicy:4,veg:false},
+  {id:'chicken-biryani-rst003',rId:'RST003',key:'biryani',name:'Chicken Biryani', price:140,cat:'Main',   emoji:'🍛',avail:true,offer:'🏷️ Cheapest',  prep:22,desc:'Traditional dum biryani',              spicy:3,veg:false},
+  {id:'chicken-biryani-rst004',rId:'RST004',key:'biryani',name:'Chicken Biryani', price:200,cat:'Main',   emoji:'🍛',avail:true,offer:'⭐ Premium',    prep:30,desc:'Award-winning aged basmati biryani',   spicy:2,veg:false},
+  {id:'burger-rst005',         rId:'RST005',key:'burger', name:'Classic Burger',  price:120,cat:'Main',   emoji:'🍔',avail:true,offer:'🔥 Bestseller', prep:8, desc:'Juicy beef patty with cheese',           spicy:1,veg:false},
+  {id:'veg-burger-rst005',     rId:'RST005',key:'burger', name:'Veg Burger',      price:90, cat:'Main',   emoji:'🍔',avail:true,offer:null,            prep:6, desc:'Crispy veg patty with sriracha',         spicy:2,veg:true},
+  {id:'burger-rst006',         rId:'RST006',key:'burger', name:'Gourmet Burger',  price:180,cat:'Main',   emoji:'🍔',avail:true,offer:null,            prep:12,desc:'Premium truffle aioli burger',          spicy:1,veg:false},
+  {id:'pizza-rst006-mg',       rId:'RST006',key:'pizza',  name:'Margherita Pizza',price:180,cat:'Main',   emoji:'🍕',avail:true,offer:null,            prep:15,desc:'San Marzano tomato, fresh mozzarella',  spicy:0,veg:true},
+  {id:'pizza-rst006-pp',       rId:'RST006',key:'pizza',  name:'Pepperoni Pizza', price:220,cat:'Main',   emoji:'🍕',avail:true,offer:'🎉 Buy 2 Get 1',prep:18,desc:'Double pepperoni wood-fired base',       spicy:2,veg:false},
+  {id:'pizza-rst005-ch',       rId:'RST005',key:'pizza',  name:'Cheese Pizza',    price:160,cat:'Main',   emoji:'🍕',avail:true,offer:null,            prep:12,desc:'Extra cheese on crispy base',            spicy:0,veg:true},
+  {id:'fries-rst005',          rId:'RST005',key:'fries',  name:'Crispy Fries',    price:60, cat:'Snack',  emoji:'🍟',avail:true,offer:'🔥 Crispy!',    prep:6, desc:'Golden crispy fries with dip',           spicy:0,veg:true},
+  {id:'fries-rst006',          rId:'RST006',key:'fries',  name:'Loaded Fries',    price:90, cat:'Snack',  emoji:'🍟',avail:true,offer:null,            prep:8, desc:'Cheese sauce and jalapeños',             spicy:2,veg:true},
+  {id:'sandwich-rst005',       rId:'RST005',key:'sandwich',name:'Club Sandwich',  price:110,cat:'Snack',  emoji:'🥪',avail:true,offer:null,            prep:8, desc:'Triple-decker chicken, egg, veggies',    spicy:1,veg:false},
+  {id:'salad-rst007-gr',       rId:'RST007',key:'salad',  name:'Greek Salad',     price:120,cat:'Healthy',emoji:'🥗',avail:true,offer:'🟢 25% Mon',    prep:5, desc:'Fresh greens, feta, olives',             spicy:0,veg:true},
+  {id:'salad-rst007-ca',       rId:'RST007',key:'salad',  name:'Caesar Salad',    price:140,cat:'Healthy',emoji:'🥗',avail:true,offer:null,            prep:5, desc:'Romaine, parmesan, croutons',            spicy:0,veg:false},
+  {id:'salad-rst006',          rId:'RST006',key:'salad',  name:'Garden Salad',    price:90, cat:'Healthy',emoji:'🥗',avail:true,offer:null,            prep:4, desc:'Mixed greens, cherry tomatoes',          spicy:0,veg:true},
+  {id:'cola-rst005',           rId:'RST005',key:'cola',   name:'Cola',            price:40, cat:'Drink',  emoji:'🥤',avail:true,offer:null,            prep:1, desc:'Chilled cola',                           spicy:0,veg:true},
+  {id:'juice-rst007',          rId:'RST007',key:'juice',  name:'Fresh Juice',     price:60, cat:'Drink',  emoji:'🥤',avail:true,offer:null,            prep:3, desc:'Freshly squeezed seasonal juice',        spicy:0,veg:true},
+  {id:'coffee-rst006',         rId:'RST006',key:'coffee', name:'Espresso',        price:80, cat:'Drink',  emoji:'☕',avail:true,offer:null,            prep:3, desc:'Rich double-shot espresso',              spicy:0,veg:true},
+  {id:'coffee-rst007',         rId:'RST007',key:'coffee', name:'Cold Brew',       price:90, cat:'Drink',  emoji:'☕',avail:true,offer:null,            prep:2, desc:'18-hour cold brew coffee',               spicy:0,veg:true},
+  {id:'water-rst005',          rId:'RST005',key:'water',  name:'Water',           price:20, cat:'Drink',  emoji:'💧',avail:true,offer:null,            prep:1, desc:'500ml mineral water',                    spicy:0,veg:true},
+  {id:'tea-rst007',            rId:'RST007',key:'tea',    name:'Herbal Tea',      price:40, cat:'Drink',  emoji:'🍵',avail:true,offer:null,            prep:3, desc:'Soothing herbal and green tea',          spicy:0,veg:true},
+  {id:'donut-rst005',          rId:'RST005',key:'donut',  name:'Glazed Donut',    price:45, cat:'Dessert',emoji:'🍩',avail:true,offer:'☕ ₹99 w/ Coffee',prep:2,desc:'Classic glazed ring donut',             spicy:0,veg:true},
+  {id:'pasta-rst006',          rId:'RST006',key:'pasta',  name:'Pasta Arrabbiata',price:160,cat:'Main',   emoji:'🍝',avail:true,offer:null,            prep:15,desc:'Spicy tomato pasta with garlic',         spicy:3,veg:true},
+  {id:'noodles-rst005',        rId:'RST005',key:'noodles',name:'Hakka Noodles',   price:100,cat:'Main',   emoji:'🍜',avail:true,offer:null,            prep:10,desc:'Wok-tossed noodles with vegetables',    spicy:2,veg:true},
+];
+
+const RIDERS = [
+  {id:'R001',name:'Raju Kumar',  phone:'+91-9876543210',vehicle:'Honda Activa',plate:'KA-01-AB-1234',rating:4.8,avail:true, avatar:'🛵'},
+  {id:'R002',name:'Priya Singh', phone:'+91-9876543211',vehicle:'TVS Jupiter', plate:'TS-09-CD-5678',rating:4.9,avail:true, avatar:'🛵'},
+  {id:'R003',name:'Vikram Das',  phone:'+91-9876543212',vehicle:'Bajaj Pulsar',plate:'AP-02-EF-9012',rating:4.7,avail:false,avatar:'🏍️'},
+  {id:'R004',name:'Ananya Reddy',phone:'+91-9876543213',vehicle:'Activa 6G',   plate:'KA-03-GH-3456',rating:5.0,avail:true, avatar:'🛵'},
+];
+
+/* ─────────────────────────────────────────────────────────
+   SECTION 2: IN-MEMORY STORES (the "database")
+───────────────────────────────────────────────────────── */
+const ordersDB   = new Map();
+const trackingDB = new Map();
+const reviewsDB  = new Map();
+let _oseq = 10060;
+const newOid = () => `ORD-${_oseq++}`;
+
+// Seed 3 demo orders
+(function seedOrders(){
+  const now = Date.now();
+  const demos = [
+    {id:'ORD-10042',cId:'CUST-001',cName:'Demo User',rId:'RST001',rName:'Paradise Biryani',
+     items:[{id:'chicken-biryani-rst001',name:'Chicken Biryani',emoji:'🍛',qty:2,price:180},{id:'cola-rst005',name:'Cola',emoji:'🥤',qty:2,price:40}],
+     sub:440,tax:22,dfee:0,disc:0,total:462,status:'preparing',rider:'R001',addr:'12, MG Road, Hyderabad',
+     placedAt:new Date(now-15*60000).toISOString(),eta:new Date(now+15*60000).toISOString()},
+    {id:'ORD-10041',cId:'CUST-001',cName:'Demo User',rId:'RST006',rName:'Pizza Palace',
+     items:[{id:'pizza-rst006-pp',name:'Pepperoni Pizza',emoji:'🍕',qty:1,price:220},{id:'coffee-rst006',name:'Espresso',emoji:'☕',qty:2,price:80}],
+     sub:380,tax:19,dfee:30,disc:0,total:429,status:'delivered',rider:'R002',addr:'12, MG Road, Hyderabad',
+     placedAt:new Date(now-60*60000).toISOString(),eta:new Date(now-30*60000).toISOString()},
+    {id:'ORD-10040',cId:'CUST-001',cName:'Demo User',rId:'RST003',rName:'Cafe Bahar',
+     items:[{id:'chicken-biryani-rst003',name:'Chicken Biryani',emoji:'🍛',qty:1,price:140}],
+     sub:140,tax:7,dfee:25,disc:0,total:172,status:'cancelled',rider:null,addr:'12, MG Road, Hyderabad',
+     placedAt:new Date(now-120*60000).toISOString(),eta:null,cancelReason:'Customer changed mind.'},
+  ];
+  for(const o of demos){
+    ordersDB.set(o.id,o);
+    trackingDB.set(o.id,buildTimeline(o.status,o.placedAt));
+  }
+})();
+
+function buildTimeline(status,placedISO){
+  const base=new Date(placedISO).getTime();
+  const all=[
+    {s:'placed',           off:0,  note:'Order received by restaurant.'},
+    {s:'confirmed',        off:2,  note:'Restaurant confirmed your order.'},
+    {s:'preparing',        off:5,  note:'Chef started cooking your food.'},
+    {s:'ready',            off:15, note:'Food packed and ready for pickup.'},
+    {s:'out_for_delivery', off:18, note:'Rider picked up your order! 🛵'},
+    {s:'delivered',        off:30, note:'Order delivered! Enjoy 😋'},
+  ];
+  const ORDER=['placed','confirmed','preparing','ready','out_for_delivery','delivered'];
+  const idx=ORDER.indexOf(status);
+  return all.filter((_,i)=>i<=Math.max(idx,0))
+            .map(e=>({status:e.s,timestamp:new Date(base+e.off*60000).toISOString(),note:e.note}));
+}
+
+function addEvent(orderId,status,note){
+  const evts=trackingDB.get(orderId)||[];
+  evts.push({status,timestamp:new Date().toISOString(),note});
+  trackingDB.set(orderId,evts);
+}
+
+/* ─────────────────────────────────────────────────────────
+   SECTION 3: SEARCH & RECOMMENDATION ENGINE
+───────────────────────────────────────────────────────── */
+const ALIASES={
+  biryani:['biryani','biriyani','dum biryani','rice','pulao'],
+  burger:['burger','hamburger','patty'],
+  pizza:['pizza','pizzas','pie'],
+  fries:['fries','french fries','chips','fry'],
+  sandwich:['sandwich','sub','wrap'],
+  pasta:['pasta','spaghetti','arrabbiata'],
+  noodles:['noodles','noodle','ramen','hakka'],
+  salad:['salad','greens'],
+  coffee:['coffee','espresso','latte','cold brew','cappuccino'],
+  tea:['tea','chai'],
+  juice:['juice'],
+  cola:['cola','coke','pepsi','soda'],
+  water:['water','bottle'],
+  donut:['donut','doughnut'],
+};
+const RELATED={
+  biryani:['cola','juice','water'],burger:['fries','cola'],pizza:['cola','salad'],
+  fries:['burger','cola'],pasta:['coffee','salad'],noodles:['tea','cola'],
+  salad:['juice','coffee'],coffee:['donut','sandwich'],tea:['sandwich','donut'],
+};
+
+function searchItems(kw,{vegOnly=false,maxPrice=null}={}){
+  const k=kw.toLowerCase().trim();
+  const matched=new Set();
+  for(const[key,aliases]of Object.entries(ALIASES)){
+    if(aliases.some(a=>a.includes(k)||k.includes(a)))matched.add(key);
+  }
+  if(!matched.size)MENU.forEach(m=>{if(m.name.toLowerCase().includes(k))matched.add(m.key);});
+  if(!matched.size)return[];
+  return MENU.filter(m=>matched.has(m.key)&&m.avail&&(!vegOnly||m.veg)&&(!maxPrice||m.price<=maxPrice))
+    .map(item=>{
+      const rst=RESTAURANTS.find(r=>r.id===item.rId);
+      if(!rst||!rst.open)return null;
+      const score=(rst.rating/5)*35+(1-rst.deliveryMins/60)*30+(1-item.price/500)*10+Math.min(rst.totalRatings/15000,1)*10;
+      return{...item,rst,score:Math.round(score*10)/10};
+    }).filter(Boolean).sort((a,b)=>b.score-a.score);
+}
+
+function getRelated(key,rId){
+  return(RELATED[key]||[]).map(k=>{
+    const items=MENU.filter(m=>m.key===k&&m.avail);
+    const item=items.find(m=>m.rId===rId)||items[0];
+    if(!item)return null;
+    const rst=RESTAURANTS.find(r=>r.id===item.rId);
+    return(rst&&rst.open)?{...item,rst}:null;
+  }).filter(Boolean).slice(0,3);
+}
+
+/* ─────────────────────────────────────────────────────────
+   SECTION 4: ORDER ENGINE (place, advance, cancel)
+───────────────────────────────────────────────────────── */
+const TRANSITIONS={placed:['confirmed','cancelled'],confirmed:['preparing','cancelled'],
+  preparing:['ready','cancelled'],ready:['out_for_delivery','cancelled'],
+  out_for_delivery:['delivered'],delivered:[],cancelled:[]};
+const NEXT={placed:'confirmed',confirmed:'preparing',preparing:'ready',ready:'out_for_delivery',out_for_delivery:'delivered'};
+const STATUS_NOTES={confirmed:'Restaurant confirmed.',preparing:'Chef is cooking.',
+  ready:'Food packed, pickup soon.',out_for_delivery:'Rider on the way! 🛵',delivered:'Delivered! Enjoy 😋',cancelled:'Order cancelled.'};
+const ETA_MINS={placed:30,confirmed:28,preparing:18,ready:10,out_for_delivery:5,delivered:0,cancelled:null};
+const STATUS_PROG={placed:5,confirmed:20,preparing:45,ready:65,out_for_delivery:85,delivered:100,cancelled:0};
+const STATUS_LABELS={placed:'📋 Placed',confirmed:'✅ Confirmed',preparing:'👨‍🍳 Preparing',
+  ready:'📦 Ready',out_for_delivery:'🛵 On the way',delivered:'🎉 Delivered',cancelled:'❌ Cancelled'};
+const PROMOS={VAOM10:10,VAOM20:20,SAVE50:50};
+
+function placeOrder({customerId,items,address,promoCode}){
+  const rst=RESTAURANTS.find(r=>r.id===items[0].rId)||RESTAURANTS[0];
+  const sub=items.reduce((s,i)=>s+i.price*i.qty,0);
+  const tax=Math.round(sub*0.05*100)/100;
+  const dfee=sub>=rst.freeDeliveryAbove?0:rst.deliveryFee;
+  const discPct=promoCode&&PROMOS[promoCode.toUpperCase()]?PROMOS[promoCode.toUpperCase()]:0;
+  const disc=discPct?Math.round(sub*discPct/100*100)/100:0;
+  const total=Math.round((sub+tax+dfee-disc)*100)/100;
+  const rider=RIDERS.find(r=>r.avail)||null;
+  const now=new Date();
+  const maxPrep=Math.max(...items.map(i=>{const m=MENU.find(x=>x.id===i.id);return m?Math.round(m.prep*rst.prepMul):10;}));
+  const estMins=maxPrep+rst.deliveryMins;
+  const order={
+    id:newOid(),cId:customerId||'CUST-VAOM',cName:'VAOM User',
+    rId:rst.id,rName:rst.name,items,sub,tax,dfee,disc,total,
+    promoCode:promoCode||null,status:'placed',rider:rider?rider.id:null,
+    addr:address||'12, MG Road, Hyderabad',
+    placedAt:now.toISOString(),
+    eta:new Date(now.getTime()+estMins*60000).toISOString(),
+    estMins,
+  };
+  ordersDB.set(order.id,order);
+  addEvent(order.id,'placed','Order received by restaurant.');
+  if(rider)rider.avail=false;
+  updateStats();
+  return{order,rider,related:getRelated(items[0].key||'burger',rst.id),discount:disc?`${discPct}% off — saved ₹${disc}!`:null};
+}
+
+function advanceOrder(orderId){
+  const o=ordersDB.get(orderId);
+  if(!o||['delivered','cancelled'].includes(o.status))return null;
+  const next=NEXT[o.status];
+  if(!next)return null;
+  o.status=next;
+  addEvent(orderId,next,STATUS_NOTES[next]);
+  if(next==='delivered'&&o.rider){const r=RIDERS.find(x=>x.id===o.rider);if(r)r.avail=true;}
+  updateStats();
+  return o;
+}
+
+function cancelOrder(orderId,reason){
+  const o=ordersDB.get(orderId);
+  if(!o||['delivered','cancelled'].includes(o.status))return null;
+  o.status='cancelled';
+  o.cancelReason=reason||'Cancelled by customer.';
+  addEvent(orderId,'cancelled',o.cancelReason);
+  if(o.rider){const r=RIDERS.find(x=>x.id===o.rider);if(r)r.avail=true;}
+  updateStats();
+  return o;
+}
+
+/* ─────────────────────────────────────────────────────────
+   SECTION 5: VOICE NLP ENGINE
+───────────────────────────────────────────────────────── */
+// IMPORTANT: More specific patterns must come BEFORE generic ones.
+// 'fastest'/'cheapest' BEFORE 'order' — otherwise "get me the fastest"
+// matches the 'order' pattern "get me" first.
+const INTENTS=[
+  {i:'fastest', p:['fastest','fast delivery','quickest','get fastest','get the fastest','get me the fastest','hurry','asap']},
+  {i:'cheapest',p:['cheapest','get cheapest','get the cheapest','budget','lowest price','most affordable']},
+  {i:'best',    p:['best rated','highly rated','top rated','most popular','best one']},
+  {i:'showall', p:['show me all','all restaurants','list all','see all','show all','all options']},
+  {i:'confirm', p:['yes','confirm','yep','yeah','sure','ok','go ahead','proceed','sounds good','place it','do it']},
+  {i:'cancel',  p:['cancel','stop','clear','reset','nevermind','never mind','forget it','no thanks']},
+  {i:'order',   p:['order','i want','give me',"i'd like",'add','place','get me']},
+  {i:'select',  p:['from','order from','get from','at ']},
+];
+function detectIntent(t){
+  const lo=t.toLowerCase().trim();
+  for(const{i,p}of INTENTS)if(p.some(x=>lo.includes(x)))return i;
+  return'unknown';
+}
+const NUMWORDS={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,a:1,an:1,couple:2};
+function extractFood(t){
+  const lo=t.toLowerCase();
+  for(const w of['biryani','biriyani','burger','pizza','pasta','fries','salad','coffee','tea','juice','cola','water','noodles','sandwich','donut','chicken','mutton'])
+    if(lo.includes(w))return w;
+  return null;
+}
+function extractQty(t){
+  const ws=t.toLowerCase().split(/\s+/);
+  for(const w of ws){if(/^\d+$/.test(w))return parseInt(w);if(NUMWORDS[w])return NUMWORDS[w];}
+  return 1;
+}
+function extractRst(t){
+  const lo=t.toLowerCase();
+  for(const r of RESTAURANTS){
+    if(lo.includes(r.name.toLowerCase()))return r;
+    const fw=r.name.split(' ')[0].toLowerCase();
+    if(fw.length>3&&lo.includes(fw))return r;
+  }
+  return null;
+}
+
+// Voice session state machine
+let vsState='idle', vsKeyword=null, vsResults=[], vsSelected=null;
+
+function voiceCmd(text,addr,promo){
+  const intent=detectIntent(text);
+  const keyword=extractFood(text);
+  const qty=extractQty(text);
+  let reply='', nextState=vsState;
+
+  if(intent==='cancel'){
+    vsState='idle';vsKeyword=null;vsResults=[];vsSelected=null;
+    return{state:'idle',intent,reply:'Order cleared. What would you like to eat?',results:null,selected:null,order:null};
+  }
+
+  if(vsState==='idle'||vsState==='searching'){
+    if(keyword){
+      const res=searchItems(keyword,{vegOnly:document.getElementById('veg-only').checked});
+      vsKeyword=keyword;vsResults=res;
+      if(!res.length){reply=`Couldn't find "${keyword}". Try: burger, pizza, biryani, salad.`;nextState='idle';}
+      else{
+        const top=res[0];
+        const fast=[...res].sort((a,b)=>a.rst.deliveryMins-b.rst.deliveryMins)[0];
+        const cheap=[...res].sort((a,b)=>a.price-b.price)[0];
+        reply=`Found ${keyword} at ${new Set(res.map(r=>r.rId)).size} restaurants. ${top.rst.name} is best rated — ${top.name} ₹${top.price}, ${top.rst.deliveryMins} mins.`;
+        if(fast.rId!==top.rId)reply+=` ${fast.rst.name} is fastest at ${fast.rst.deliveryMins} mins.`;
+        if(cheap.rId!==top.rId&&cheap.rId!==fast.rId)reply+=` ${cheap.rst.name} cheapest at ₹${cheap.price}.`;
+        reply+=' Which would you like?';
+        nextState='awaiting_choice';
+      }
+    }else{reply='Ready! Say "Order chicken biryani" or "I want a burger".';nextState='idle';}
+  }
+
+  else if(vsState==='awaiting_choice'){
+    if(intent==='showall'){
+      reply='All options: '+vsResults.map((r,i)=>`${i+1}. ${r.rst.name} ${r.name} ₹${r.price} ${r.rst.deliveryMins}min`).join('; ')+'. Which?';
+      nextState='awaiting_choice';
+    }else if(intent==='fastest'){
+      const f=[...vsResults].sort((a,b)=>a.rst.deliveryMins-b.rst.deliveryMins)[0];
+      vsSelected={...f,qty};
+      reply=`${f.name} from ${f.rst.name} arrives in ${f.rst.deliveryMins} mins — ₹${f.price*qty}. Confirm?`;
+      nextState='confirming';
+    }else if(intent==='cheapest'){
+      const c=[...vsResults].sort((a,b)=>a.price-b.price)[0];
+      vsSelected={...c,qty};
+      reply=`${c.name} from ${c.rst.name} — ₹${c.price*qty}, ${c.rst.deliveryMins} mins. Confirm?`;
+      nextState='confirming';
+    }else if(intent==='best'){
+      vsSelected={...vsResults[0],qty};
+      reply=`${vsResults[0].name} from ${vsResults[0].rst.name} — rated ${vsResults[0].rst.rating}★, ₹${vsResults[0].price*qty}, ${vsResults[0].rst.deliveryMins} mins. Confirm?`;
+      nextState='confirming';
+    }else{
+      const picked=extractRst(text);
+      if(picked){
+        const item=vsResults.find(r=>r.rId===picked.id);
+        if(item){vsSelected={...item,qty};reply=`${item.name} from ${picked.name} — ₹${item.price*qty}, ${picked.deliveryMins} mins. Confirm?`;nextState='confirming';}
+        else{reply=`${picked.name} doesn't serve ${vsKeyword}. Pick another.`;nextState='awaiting_choice';}
+      }else{reply='Which restaurant? Say "fastest", "cheapest", "best", or "from Paradise".';nextState='awaiting_choice';}
+    }
+  }
+
+  else if(vsState==='confirming'){
+    if(intent==='confirm'){
+      const rst=vsSelected.rst;
+      const{order,rider,related,discount}=placeOrder({
+        items:[{id:vsSelected.id,rId:vsSelected.rId,key:vsSelected.key,name:vsSelected.name,emoji:vsSelected.emoji,qty:vsSelected.qty,price:vsSelected.price}],
+        address:addr,promoCode:promo,
+      });
+      vsState='ordered';
+      reply=`Order ${order.id} placed at ${rst.name}! ${vsSelected.qty}× ${vsSelected.name} for ₹${order.total}. Arriving in ~${rst.deliveryMins} mins!`;
+      if(related.length)reply+=` Also try: ${related.map(r=>r.name).join(', ')}.`;
+      return{state:'ordered',intent,reply,results:vsResults,selected:vsSelected,order,rider,related,discount};
+    }else{
+      vsState='awaiting_choice';
+      reply=`No problem. Which restaurant for ${vsKeyword}?`;nextState='awaiting_choice';
+    }
+  }
+
+  vsState=nextState;
+  return{state:vsState,intent,reply,results:vsState==='awaiting_choice'?vsResults.slice(0,6):null,selected:vsSelected,order:null};
+}
+
+function resetVoice(){vsState='idle';vsKeyword=null;vsResults=[];vsSelected=null;}
+
+/* ─────────────────────────────────────────────────────────
+   SECTION 6: STATS & UI HELPERS
+───────────────────────────────────────────────────────── */
+function updateStats(){
+  const orders=[...ordersDB.values()];
+  const delivered=orders.filter(o=>o.status==='delivered');
+  document.getElementById('s-orders').textContent=orders.length;
+  document.getElementById('s-active').textContent=orders.filter(o=>!['delivered','cancelled'].includes(o.status)).length;
+  document.getElementById('s-riders').textContent=RIDERS.filter(r=>r.avail).length;
+  document.getElementById('s-revenue').textContent='₹'+delivered.reduce((s,o)=>s+o.total,0);
+}
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  document.getElementById('toast-msg').textContent=msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer=setTimeout(()=>t.classList.remove('show'),3400);
+}
+
+function scrollTo(id){document.getElementById(id).scrollIntoView({behavior:'smooth'});}
+
+/* ─────────────────────────────────────────────────────────
+   SECTION 7: MENU RENDERING
+───────────────────────────────────────────────────────── */
+function renderMenu(catFilter){
+  const grid=document.getElementById('menu-grid');
+  const items=catFilter==='All'?MENU:MENU.filter(i=>i.cat===catFilter);
+  grid.innerHTML=items.map(item=>`
+    <div class="menu-card">
+      ${item.offer?`<div class="item-offer-tag">${item.offer}</div>`:''}
+      <span class="item-emoji">${item.emoji}</span>
+      <div class="item-name">${item.name}</div>
+      <div class="item-cat">${item.cat}${item.veg?' · 🌿':''}${item.spicy>2?' · 🌶️':''}</div>
+      <div class="item-price">₹${item.price}</div>
+      <button class="add-btn" onclick='addToCart(${JSON.stringify({id:item.id,rId:item.rId,key:item.key,name:item.name,emoji:item.emoji,price:item.price})})'>+ Add</button>
+    </div>`).join('');
+}
+
+function filterMenu(cat,btn){
+  document.querySelectorAll('.cat-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  renderMenu(cat);
+}
+
+/* ─────────────────────────────────────────────────────────
+   SECTION 8: CART
+───────────────────────────────────────────────────────── */
+let cart=[];
+
+function addToCart(item){
+  const ex=cart.find(i=>i.id===item.id);
+  if(ex)ex.qty++;else cart.push({...item,qty:1});
+  document.getElementById('cart-cnt').textContent=cart.reduce((s,i)=>s+i.qty,0);
+  speak(`${item.name} added to cart.`);
+  toast(`${item.emoji} ${item.name} added!`);
+}
+
+function showCart(){
+  if(!cart.length){speak('Your cart is empty.');toast('🛒 Cart is empty!');return;}
+  const total=cart.reduce((s,i)=>s+i.price*i.qty,0);
+  const summary=cart.map(i=>`${i.qty}× ${i.emoji} ${i.name}`).join(', ');
+  const promo=document.getElementById('promo').value.trim();
+  const box=document.getElementById('resp');
+  box.className='resp-box show';
+  box.innerHTML=`
+    <div style="font-weight:800;margin-bottom:8px">🛒 Cart — ${summary}</div>
+    <div style="margin-bottom:4px">💰 Total: <strong style="color:var(--coral)">₹${total}</strong>${promo?` <span style="font-size:.8rem;color:var(--mint)">(+ promo ${promo})</span>`:''}</div>
+    <input id="cart-addr" class="voice-input" style="min-height:auto;padding:9px;margin:8px 0" placeholder="Delivery address" value="12, MG Road, Hyderabad"/>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+      <button class="send-btn" style="flex:unset;padding:9px 18px" onclick="checkoutCart()">✅ Place Order</button>
+      <button class="send-btn" style="flex:unset;padding:9px 18px;background:linear-gradient(135deg,#ccc,#aaa);color:#555" onclick="clearCart()">🗑️ Clear</button>
+    </div>`;
+  scrollTo('voice');
+}
+
+function clearCart(){
+  cart=[];
+  document.getElementById('cart-cnt').textContent='0';
+  document.getElementById('resp').className='resp-box';
+  toast('🗑️ Cart cleared.');
+}
+
+function checkoutCart(){
+  if(!cart.length)return;
+  const addr=(document.getElementById('cart-addr')?.value||'12 MG Road').trim();
+  const promo=document.getElementById('promo').value.trim();
+  const items=cart.map(i=>({id:i.id,rId:i.rId,key:i.key,name:i.name,emoji:i.emoji,price:i.price,qty:i.qty}));
+  const{order,rider,related,discount}=placeOrder({items,address:addr,promoCode:promo});
+  cart=[];document.getElementById('cart-cnt').textContent='0';
+  const box=document.getElementById('resp');
+  box.innerHTML=`
+    <div style="font-size:1rem;font-weight:800;margin-bottom:8px">🎉 Order ${order.id} Placed!</div>
+    <div style="margin-bottom:4px">🏪 ${order.rName} · ₹${order.total}${discount?` <span style="color:var(--mint);font-size:.82rem">${discount}</span>`:''}</div>
+    <div style="font-size:.82rem;color:var(--muted);margin-bottom:10px">⏱️ ~${order.estMins} mins${rider?` · 🛵 ${rider.name}`:''}${related.length?` · Also try: ${related.map(r=>r.name).join(', ')}`:''}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="send-btn" style="flex:unset;padding:8px 16px;font-size:.85rem" onclick="openTracker('${order.id}')">📍 Track Live</button>
+      <button class="send-btn" style="flex:unset;padding:8px 16px;font-size:.85rem;background:linear-gradient(135deg,var(--mint),var(--sky));color:#fff" onclick="advanceDemo('${order.id}')">▶️ Simulate Progress</button>
+    </div>`;
+  speak(`Order placed at ${order.rName}! Total rupees ${order.total}. Arriving in ${order.estMins} minutes.`);
+  toast(`🎉 Order ${order.id} placed!`);
+  renderOrders();
+}
+
+/* ─────────────────────────────────────────────────────────
+   SECTION 9: VOICE COMMAND UI HANDLER
+───────────────────────────────────────────────────────── */
+function sendCmd(){
+  const text=document.getElementById('vi').value.trim();
+  if(!text){toast('💬 Type or say your order first!');return;}
+  const addr='12, MG Road, Hyderabad';
+  const promo=document.getElementById('promo').value.trim();
+  const{state,intent,reply,results,order,rider,related,discount}=voiceCmd(text,addr,promo);
+  speak(reply||'');
+  document.getElementById('vi').value='';
+  const box=document.getElementById('resp');
+  box.className='resp-box show';
+  let html=`<div style="font-weight:800;margin-bottom:8px;font-size:.97rem">🤖 ${reply}</div>`;
+
+  // Multi-restaurant picker
+  if(state==='awaiting_choice'&&results?.length){
+    html+=`<div class="picker"><div class="picker-title">🏪 ${results.length} restaurants — pick one:</div>
+      ${results.map(r=>`
+        <div class="pick-opt" onclick="pickRst('${r.id}','${r.rId}')">
+          <div>
+            <div class="pick-name">${r.emoji} ${r.name} · ${r.rst.name}</div>
+            <div class="pick-meta">⭐ ${r.rst.rating} · 🕐 ${r.rst.deliveryMins} mins${r._tag?` · <b>${r._tag}</b>`:''}</div>
+          </div>
+          <div class="pick-price">₹${r.price}</div>
+        </div>`).join('')}
+      <div class="quick-btns">
+        <button class="qbtn" onclick="quickSend('Get me the fastest')">⚡ Fastest</button>
+        <button class="qbtn" onclick="quickSend('Get me the cheapest')">💰 Cheapest</button>
+        <button class="qbtn" onclick="quickSend('best rated')">🏆 Best</button>
+        <button class="qbtn" onclick="quickSend('show me all')">📋 All</button>
+        <button class="qbtn cancel" onclick="quickSend('cancel')">✕ Cancel</button>
+      </div>
+    </div>`;
+  }
+
+  // Confirm panel
+  if(state==='confirming'&&vsSelected){
+    html+=`<div style="margin:9px 0;padding:10px;background:rgba(132,94,194,.06);border-radius:11px;font-size:.88rem">
+        <b>${vsSelected.emoji} ${vsSelected.name}</b> from <b>${vsSelected.rst?.name}</b><br>
+        ₹${vsSelected.price*(vsSelected.qty||1)} · ~${vsSelected.rst?.deliveryMins} mins
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="send-btn" style="flex:unset;padding:9px 20px" onclick="quickSend('yes confirm')">✅ Yes!</button>
+        <button class="send-btn" style="flex:unset;padding:9px 20px;background:linear-gradient(135deg,#ddd,#bbb);color:#555" onclick="quickSend('cancel')">❌ Cancel</button>
+      </div>`;
+  }
+
+  // Order placed
+  if(state==='ordered'&&order){
+    html+=`<div style="margin:9px 0;padding:11px;background:rgba(6,214,160,.07);border:2px solid rgba(6,214,160,.2);border-radius:13px">
+        <div style="font-weight:800">✅ ${order.id} · ₹${order.total}</div>
+        <div style="font-size:.82rem;color:var(--muted)">${order.rName}${rider?` · 🛵 ${rider.name}`:''}${discount?` · ${discount}`:''}</div>
+        ${related?.length?`<div style="font-size:.79rem;color:var(--muted);margin-top:4px">Also try: ${related.map(r=>r.name).join(', ')}</div>`:''}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+        <button class="send-btn" style="flex:unset;padding:8px 16px;font-size:.83rem" onclick="openTracker('${order.id}')">📍 Track Live</button>
+        <button class="send-btn" style="flex:unset;padding:8px 16px;font-size:.83rem;background:linear-gradient(135deg,var(--mint),var(--sky));color:#fff" onclick="advanceDemo('${order.id}')">▶️ Simulate</button>
+        <button class="send-btn" style="flex:unset;padding:8px 16px;font-size:.83rem;background:linear-gradient(135deg,#ddd,#bbb);color:#555" onclick="newOrder()">🔄 New Order</button>
+      </div>`;
+    renderOrders();
+  }
+  box.innerHTML=html;
+}
+
+function quickSend(text){document.getElementById('vi').value=text;sendCmd();}
+function newOrder(){resetVoice();document.getElementById('vi').value='';document.getElementById('resp').className='resp-box';speak('Ready for a new order! What would you like?');}
+function applyOffer(text){document.getElementById('vi').value=text;scrollTo('voice');sendCmd();}
+
+function pickRst(itemId,rId){
+  const item=vsResults.find(r=>r.id===itemId);
+  if(!item)return;
+  vsSelected={...item,qty:1};vsState='confirming';
+  const box=document.getElementById('resp');
+  const reply=`${item.name} from ${item.rst.name} — ₹${item.price}, ${item.rst.deliveryMins} mins. Confirm?`;
+  speak(reply);
+  box.innerHTML=`<div style="font-weight:800;margin-bottom:8px">🤖 ${reply}</div>
+    <div style="margin:9px 0;padding:10px;background:rgba(132,94,194,.06);border-radius:11px;font-size:.88rem">
+      <b>${item.emoji} ${item.name}</b> from <b>${item.rst.name}</b><br>₹${item.price} · ~${item.rst.deliveryMins} mins
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="send-btn" style="flex:unset;padding:9px 20px" onclick="quickSend('yes confirm')">✅ Yes, Order!</button>
+      <button class="send-btn" style="flex:unset;padding:9px 20px;background:linear-gradient(135deg,#ddd,#bbb);color:#555" onclick="quickSend('cancel')">❌ Back</button>
+    </div>`;
+}
+
+/* ─────────────────────────────────────────────────────────
+   SECTION 10: SEARCH UI
+───────────────────────────────────────────────────────── */
+function doSearch(){
+  const q=document.getElementById('sq').value.trim();
+  const veg=document.getElementById('veg-only').checked;
+  const out=document.getElementById('search-out');
+  if(!q){toast('💬 Enter something to search!');return;}
+  out.innerHTML='<div class="skeleton"></div><div class="skeleton"></div>';
+  setTimeout(()=>{
+    const results=searchItems(q,{vegOnly:veg});
+    if(!results.length){
+      out.innerHTML=`<div class="empty"><div class="empty-ico">🔍</div>Nothing found for "${q}".<br>Try: biryani, burger, pizza, salad, coffee</div>`;
+      speak(`No results for ${q}.`);return;
+    }
+    const byRst={};
+    for(const r of results){
+      if(!byRst[r.rId])byRst[r.rId]={rst:r.rst,items:[]};
+      byRst[r.rId].items.push(r);
+    }
+    // Voice summary
+    const top=results[0];
+    const fast=[...results].sort((a,b)=>a.rst.deliveryMins-b.rst.deliveryMins)[0];
+    const cheap=[...results].sort((a,b)=>a.price-b.price)[0];
+    let vr=`Found ${q} at ${Object.keys(byRst).length} restaurants. ${top.rst.name} is best rated at rupees ${top.price}, arriving in ${top.rst.deliveryMins} minutes.`;
+    if(fast.rId!==top.rId)vr+=` ${fast.rst.name} is fastest.`;
+    if(cheap.rId!==top.rId)vr+=` ${cheap.rst.name} is cheapest.`;
+    speak(vr);
+    toast(`🔍 ${results.length} results for "${q}"`);
+    out.innerHTML=Object.values(byRst).map(group=>`
+      <div style="margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:9px">
+          <span style="font-size:1.7rem">${group.rst.emoji}</span>
+          <div>
+            <div style="font-family:'Fredoka One',cursive;font-size:1.05rem">${group.rst.name}</div>
+            <div style="font-size:.77rem;color:var(--muted);font-weight:600">⭐ ${group.rst.rating} · 🕐 ${group.rst.deliveryMins} mins · ${group.rst.address}</div>
+          </div>
+        </div>
+        <div class="rst-grid">
+          ${group.items.map(item=>`
+            <div class="rst-card">
+              ${item._tag?`<div class="rbadge ${item._tag==='Best Match'?'rb-best':item._tag==='Fastest'?'rb-fast':'rb-cheap'}" style="margin-bottom:7px;display:inline-block">${item._tag==='Best Match'?'🏆':item._tag==='Fastest'?'⚡':'💰'} ${item._tag}</div>`:''}
+              <div class="rst-head">
+                <div style="font-size:1.7rem">${item.emoji}</div>
+                <div><div style="font-weight:800;font-size:.92rem">${item.name}</div>
+                <div style="font-size:.77rem;color:var(--muted)">₹${item.price} · ${item.veg?'🌿 Veg':'🍗 Non-veg'}${item.spicy>2?' · 🌶️':''}</div></div>
+              </div>
+              ${item.desc?`<div style="font-size:.77rem;color:var(--muted);margin-bottom:8px">${item.desc}</div>`:''}
+              <button class="rst-add" onclick='addToCart(${JSON.stringify({id:item.id,rId:item.rId,key:item.key,name:item.name,emoji:item.emoji,price:item.price})})'>🛒 Add to Cart</button>
+            </div>`).join('')}
+        </div>
+      </div>`).join('');
+  },400);
+}
+
+/* ─────────────────────────────────────────────────────────
+   SECTION 11: ORDERS LIST
+───────────────────────────────────────────────────────── */
+const STATUS_CSS={placed:'sp',confirmed:'sc',preparing:'spr',ready:'srd',out_for_delivery:'sod',delivered:'sdl',cancelled:'sx'};
+
+function renderOrders(){
+  const list=document.getElementById('orders-list');
+  const orders=[...ordersDB.values()].sort((a,b)=>new Date(b.placedAt)-new Date(a.placedAt));
+  if(!orders.length){list.innerHTML='<div class="empty"><div class="empty-ico">📋</div>No orders yet. Place your first order!</div>';return;}
+  list.innerHTML=orders.map(o=>{
+    const itemStr=(o.items||[]).map(i=>`${i.qty}× ${i.emoji||''}${i.name}`).join(', ');
+    return`<div class="order-row">
+      <div class="oid">${o.id}</div>
+      <div><div class="oitems">${itemStr}</div><div style="font-size:.73rem;color:var(--muted);margin-top:2px">🏪 ${o.rName}</div></div>
+      <div class="ototal">₹${o.total}</div>
+      <div class="spill ${STATUS_CSS[o.status]||'sp'}">${STATUS_LABELS[o.status]||o.status}</div>
+      <button class="track-btn" onclick="openTracker('${o.id}')">📍 Track</button>
+      ${!['delivered','cancelled'].includes(o.status)?`<button class="track-btn" style="background:linear-gradient(135deg,var(--orange),var(--yellow));color:var(--dark)" onclick="advanceDemo('${o.id}')">▶️</button>`:''}
+    </div>`;
+  }).join('');
+}
+
+function advanceDemo(orderId){
+  const o=advanceOrder(orderId);
+  if(!o){toast('⚠️ Order cannot be advanced.');return;}
+  toast(`📦 ${o.id}: ${STATUS_LABELS[o.status]}`);
+  speak(STATUS_NOTES[o.status]||'Status updated.');
+  renderOrders();
+}
+
+/* ─────────────────────────────────────────────────────────
+   SECTION 12: LIVE TRACKING MODAL
+───────────────────────────────────────────────────────── */
+let _trackTimer=null;
+
+function openTracker(orderId){
+  clearInterval(_trackTimer);
+  buildModal(orderId);
+  document.getElementById('overlay').classList.add('open');
+  document.body.style.overflow='hidden';
+  _trackTimer=setInterval(()=>{
+    const o=ordersDB.get(orderId);
+    if(!o||['delivered','cancelled'].includes(o.status)){clearInterval(_trackTimer);buildModal(orderId);return;}
+    buildModal(orderId);
+  },4000);
+}
+
+function buildModal(orderId){
+  const o=ordersDB.get(orderId);
+  if(!o)return;
+  const isCancelled=o.status==='cancelled';
+  const rider=o.rider?RIDERS.find(r=>r.id===o.rider):null;
+  const events=trackingDB.get(orderId)||[];
+  const etaMins=ETA_MINS[o.status];
+  const prog=STATUS_PROG[o.status]??0;
+  const jitter=Math.round((Math.random()-.5)*4);
+  const locPct=Math.min(100,Math.max(0,prog+jitter));
+  const rst=RESTAURANTS.find(r=>r.id===o.rId);
+
+  document.getElementById('tm-title').textContent=`📍 ${orderId}`;
+  document.getElementById('tm-meta').textContent=`${o.rName} · ${o.addr}`;
+  document.getElementById('tm-eta-val').textContent=etaMins===0?'Delivered!':etaMins!=null?`~${etaMins} mins`:'—';
+  document.getElementById('tm-eta').style.display=isCancelled?'none':'flex';
+  document.getElementById('tm-map').style.display=isCancelled?'none':'block';
+  document.getElementById('tm-fill').style.width=locPct+'%';
+  document.getElementById('tm-rider-dot').style.left=`calc(${locPct}% * 0.66 + 28px)`;
+
+  const rc=document.getElementById('tm-rider');
+  if(rider&&!isCancelled&&['out_for_delivery','ready','preparing'].includes(o.status)){
+    rc.style.display='flex';
+    document.getElementById('tm-rav').textContent=rider.avatar;
+    document.getElementById('tm-rname').textContent=rider.name;
+    document.getElementById('tm-rdet').textContent=`⭐ ${rider.rating} · ${rider.vehicle} · ${rider.plate}`;
+  }else{rc.style.display='none';}
+
+  const HAPPY=['placed','confirmed','preparing','ready','out_for_delivery','delivered'];
+  const FILL={placed:0,confirmed:25,preparing:50,ready:75,out_for_delivery:88,delivered:100,cancelled:0};
+  document.getElementById('tm-sfill').style.height=(FILL[o.status]||0)+'%';
+
+  const steps=isCancelled?[{status:'placed',label:'📋 Placed',state:'done'},{status:'cancelled',label:'❌ Cancelled',state:'active'}]:
+    HAPPY.map((s,i)=>{
+      const idx=HAPPY.indexOf(o.status);
+      return{status:s,label:STATUS_LABELS[s],state:i<idx?'done':i===idx&&s==='delivered'?'done':i===idx?'active':'pending'};
+    });
+  const ICOS=['📋','✅','👨‍🍳','📦','🛵','🎉','❌'];
+  const stepEl=document.getElementById('tm-stepper');
+  stepEl.innerHTML=`<div class="s-line"></div><div class="s-fill" id="tm-sfill" style="height:${FILL[o.status]||0}%"></div>`+
+    steps.map((s,i)=>{
+      const ev=events[i];
+      const timeStr=ev&&s.state!=='pending'?new Date(ev.timestamp).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true}):'';
+      return`<div class="step ${s.state}">
+        <div class="step-ico">${s.state==='done'?'✅':ICOS[i]||'⏳'}</div>
+        <div>
+          <div class="step-title">${s.label}</div>
+          ${ev&&s.state!=='pending'?`<div class="step-desc">${ev.note}</div>`:''}
+          ${timeStr?`<div class="step-time">${timeStr}</div>`:''}
+        </div>
+      </div>`;
+    }).join('');
+
+  const items=o.items||[];
+  document.getElementById('tm-items').innerHTML=`
+    <div class="ti-lbl">🛒 Order Items</div>
+    ${items.map(i=>`<div class="ti-row"><span>${i.qty}× ${i.emoji||''}${i.name}</span><span>₹${i.price*i.qty}</span></div>`).join('')}
+    <div class="ti-row ti-total"><span>Total</span><span>₹${o.total}</span></div>`;
+}
+
+function closeTrack(){
+  clearInterval(_trackTimer);
+  document.getElementById('overlay').classList.remove('open');
+  document.body.style.overflow='';
+}
+function closeBg(e){if(e.target===document.getElementById('overlay'))closeTrack();}
+
+/* ─────────────────────────────────────────────────────────
+   SECTION 13: SPEECH SYNTHESIS + RECOGNITION
+───────────────────────────────────────────────────────── */
+let cachedVoices=[],isListening=false,isSpeaking=false,recognition=null,silenceTimer=null;
+const VLMAP={en:'en-IN',hi:'hi-IN',te:'te-IN',es:'es-ES',fr:'fr-FR'};
+
+function loadVoices(){cachedVoices=window.speechSynthesis?.getVoices()||[];}
+loadVoices();
+if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=loadVoices;
+
+function speak(text){
+  return new Promise(resolve=>{
+    if(!window.speechSynthesis){resolve();return;}
+    window.speechSynthesis.cancel();
+    const clean=text.replace(/<[^>]*>/g,' ').replace(/[\u{1F300}-\u{1FFFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu,'').replace(/[#₹×*_]/g,' ').replace(/\s+/g,' ').trim();
+    if(!clean){resolve();return;}
+    const utter=new SpeechSynthesisUtterance(clean);
+    const lang=document.getElementById('lang-sel').value||'en';
+    utter.lang=VLMAP[lang]||'en-IN';utter.rate=1.05;utter.pitch=1.08;utter.volume=1;
+    if(!cachedVoices.length)loadVoices();
+    const lp=utter.lang.split('-')[0];
+    const bv=cachedVoices.find(v=>v.lang===utter.lang)||cachedVoices.find(v=>v.lang.startsWith(lp))||cachedVoices[0];
+    if(bv)utter.voice=bv;
+    const btn=document.getElementById('mic-btn');
+    isSpeaking=true;
+    if(btn&&!isListening){btn.textContent='🔊';btn.title='Speaking…';}
+    const done=()=>{isSpeaking=false;if(btn&&!isListening){btn.textContent='🎙️';btn.title='Tap to speak';}resolve();};
+    const timer=setInterval(()=>{if(!isSpeaking){clearInterval(timer);return;}window.speechSynthesis.pause();window.speechSynthesis.resume();},10000);
+    utter.onend=()=>{clearInterval(timer);done();};utter.onerror=done;
+    window.speechSynthesis.speak(utter);
+  });
+}
+
+function toggleMic(){
+  if(isListening){stopListening();return;}
+  if(isSpeaking){window.speechSynthesis.cancel();isSpeaking=false;}
+  if(!('webkitSpeechRecognition'in window||'SpeechRecognition'in window)){
+    speak('Voice recognition not supported. Please use Google Chrome.');
+    toast('❌ Use Chrome for voice support!');return;
+  }
+  startListening();
+}
+
+function startListening(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recognition=new SR();
+  const lang=document.getElementById('lang-sel').value||'en';
+  recognition.lang=VLMAP[lang]||'en-IN';
+  recognition.continuous=true;recognition.interimResults=true;
+  let final='';
+  recognition.onstart=()=>{
+    isListening=true;final='';
+    setMicState('listening');
+    document.getElementById('vi').value='';
+    document.getElementById('vi').placeholder='🎙️ Listening… say your order!';
+    speak('Listening! Say your order.',lang);
+    toast('🎙️ Listening…');
+  };
+  recognition.onresult=e=>{
+    let interim='';final='';
+    for(let i=0;i<e.results.length;i++){
+      if(e.results[i].isFinal)final+=e.results[i][0].transcript+' ';
+      else interim+=e.results[i][0].transcript;
+    }
+    document.getElementById('vi').value=(final+interim).trim();
+    if(final.trim()){clearTimeout(silenceTimer);silenceTimer=setTimeout(()=>{if(isListening)stopListening();},1600);}
+  };
+  recognition.onend=()=>{
+    isListening=false;setMicState('idle');
+    document.getElementById('vi').placeholder='Or type here…';
+    const text=document.getElementById('vi').value.trim();
+    if(text)sendCmd();
+  };
+  recognition.onerror=e=>{isListening=false;setMicState('idle');if(e.error!=='no-speech')toast('🎙️ Mic error: '+e.error);};
+  try{recognition.start();}catch{toast('❌ Cannot start mic');}
+}
+
+function stopListening(){
+  clearTimeout(silenceTimer);isListening=false;
+  if(recognition)try{recognition.stop();}catch{}
+  setMicState('idle');
+}
+
+function setMicState(state){
+  const btn=document.getElementById('mic-btn');if(!btn)return;
+  if(state==='listening'){btn.classList.add('listening');btn.textContent='🔴';btn.title='Tap to stop';}
+  else{btn.classList.remove('listening');btn.textContent='🎙️';btn.title='Tap to speak';}
+}
+
+/* ─────────────────────────────────────────────────────────
+   SECTION 14: INIT
+───────────────────────────────────────────────────────── */
+(function init(){
+  renderMenu('All');
+  renderOrders();
+  updateStats();
+  // Auto-advance demo orders every 12s for live feel
+  setInterval(()=>{
+    const active=[...ordersDB.values()].filter(o=>!['delivered','cancelled'].includes(o.status));
+    if(active.length){
+      const o=active[Math.floor(Math.random()*active.length)];
+      if(Math.random()<0.4){advanceOrder(o.id);renderOrders();}
+    }
+  },12000);
+}());
+</script>
+</body>
+</html>
